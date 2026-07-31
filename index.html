@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>CYBERSTRIKE | 2D Arcade Top-Down Shooter</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <div id="game-wrapper">
+    <!-- HTML5 Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Head-Up Display (HUD) -->
+    <div class="hud-layer">
+      <div class="hud-top">
+        <div class="stat-box">
+          <div class="stat-label">Score</div>
+          <div class="stat-value" id="hud-score">000,000</div>
+        </div>
+
+        <div class="stat-box" style="text-align: center;">
+          <div class="stat-label">Wave Protocol</div>
+          <div class="stat-value" id="hud-wave" style="color: var(--neon-pink);">WAVE 1</div>
+        </div>
+
+        <div class="stat-box" style="text-align: right;">
+          <div class="stat-label">High Score</div>
+          <div class="stat-value" id="hud-highscore" style="color: var(--neon-amber);">000,000</div>
+        </div>
+      </div>
+
+      <div class="hud-bottom">
+        <!-- Health Bar -->
+        <div class="stat-box health-container">
+          <div style="display: flex; justify-content: space-between; font-size: 0.78rem; font-weight: 700;">
+            <span>HULL SHIELD</span>
+            <span id="hud-health-pct" style="color: var(--neon-cyan);">100%</span>
+          </div>
+          <div class="health-bar-outer">
+            <div class="health-bar-inner" id="hud-health-bar"></div>
+          </div>
+        </div>
+
+        <!-- Active Weapon -->
+        <div class="stat-box weapon-badge">
+          <div class="weapon-icon" id="hud-weapon-icon">⚡</div>
+          <div>
+            <div class="stat-label">Active Weapon</div>
+            <div style="font-weight: 800; font-size: 1rem; color: var(--neon-cyan);" id="hud-weapon-name">PLASMA LASER</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile Touch Controls Layer -->
+    <div id="mobile-controls" class="mobile-controls-layer">
+      <!-- Left Virtual Joystick -->
+      <div id="touch-joystick-base" class="touch-joystick-base">
+        <div id="touch-joystick-stick" class="touch-joystick-stick"></div>
+      </div>
+
+      <!-- Right Touch Fire Button -->
+      <div class="touch-action-buttons">
+        <button id="btn-touch-fire" class="touch-btn fire-btn">🔥 FIRE</button>
+      </div>
+    </div>
+
+    <!-- Start Overlay Screen -->
+    <div id="start-screen" class="overlay-screen">
+      <div class="game-title">CYBERSTRIKE</div>
+      <div class="subtitle">TOP-DOWN ARCADE SHOOTER</div>
+      
+      <button class="btn-start" onclick="startGame()">ENTER COMBAT</button>
+
+      <div class="controls-guide">
+        <div class="control-item">
+          <span class="key-cap">WASD</span> or <span class="key-cap">JOYSTICK</span> Move
+        </div>
+        <div class="control-item">
+          <span class="key-cap">MOUSE</span> or <span class="key-cap">TOUCH</span> Aim & Shoot
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over Overlay Screen -->
+    <div id="gameover-screen" class="overlay-screen hidden">
+      <div class="game-title" style="background: linear-gradient(135deg, #ff0055, #ffaa00); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">SYSTEM CRITICAL</div>
+      <div class="subtitle" style="color: var(--neon-pink);">SHIP DESTROYED</div>
+
+      <div style="background: var(--glass-bg); padding: 1.5rem 3rem; border-radius: 14px; border: 1px solid var(--glass-border); text-align: center; margin-bottom: 2rem;">
+        <div style="font-size: 0.85rem; color: var(--text-muted); text-transform: uppercase;">Final Combat Score</div>
+        <div style="font-size: 2.8rem; font-weight: 900; font-family: var(--font-mono); color: var(--neon-cyan);" id="final-score">0</div>
+        <div style="font-size: 0.85rem; color: var(--neon-amber); margin-top: 0.4rem;" id="final-wave">Wave Reached: 1</div>
+      </div>
+
+      <button class="btn-start" onclick="startGame()">REDEPLOY SHIP</button>
+    </div>
+
+  </div>
+
+  <!-- Game Logic Engine -->
+  <script src="game.js"></script>
+</body>
+</html>
