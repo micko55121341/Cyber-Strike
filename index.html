@@ -11,6 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Orbitron:wght@600;800;900&display=swap" rel="stylesheet">
   
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="signup_interface.css">
 </head>
 <body>
 
@@ -27,6 +28,11 @@
         </div>
 
         <div class="stat-box" style="text-align: center;">
+          <div class="stat-label">Sector Level</div>
+          <div class="stat-value" id="hud-level" style="color: var(--neon-cyan);">LEVEL 1</div>
+        </div>
+
+        <div class="stat-box" style="text-align: center;">
           <div class="stat-label">Wave Protocol</div>
           <div class="stat-value" id="hud-wave" style="color: var(--neon-pink);">WAVE 1</div>
         </div>
@@ -34,7 +40,7 @@
         <!-- Boss Health Bar Container (Hidden by default) -->
         <div id="boss-hud" class="stat-box boss-hud hidden">
           <div style="display: flex; justify-content: space-between; gap: 1rem; font-size: 0.78rem; font-weight: 800; color: #ff0055;">
-            <span id="boss-name">⚠️ CYBER DREADNOUGHT</span>
+            <span id="boss-name">⚠️ Dominance</span>
             <span id="boss-health-pct">100%</span>
           </div>
           <div class="boss-bar-outer">
@@ -42,11 +48,13 @@
           </div>
         </div>
 
-        <div class="stat-box" style="text-align: right; display: flex; align-items: center; gap: 0.5rem;">
+        <div class="stat-box" style="text-align: right; display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
           <div>
-            <div class="stat-label">High Score</div>
+            <div class="stat-label" id="hud-pilot-label">Pilot / High Score</div>
             <div class="stat-value" id="hud-highscore" style="color: var(--neon-amber);">000,000</div>
           </div>
+          <button id="btn-levels" class="btn-levels" onclick="openLevelsModal()" title="Select Combat Sector (Levels 1 - 100)">🎯 SECTORS 1-100</button>
+          <button id="btn-account" class="btn-account" onclick="openAccountModal()" title="Sign In / Log In / Log Out">👤 SIGN IN / LOG IN</button>
           <button id="btn-boss" class="btn-boss" onclick="spawnBossNow()" title="Summon Boss Immediately (Hotkey: B)">⚠️ BOSS</button>
           <button id="btn-reset" class="btn-reset" onclick="startGame()" title="Reset Game (Hotkey: R)">↺ RESET</button>
         </div>
@@ -61,6 +69,38 @@
           </div>
           <div class="health-bar-outer">
             <div class="health-bar-inner" id="hud-health-bar"></div>
+          </div>
+        </div>
+
+        <!-- Combat Skills HUD -->
+        <div class="stat-box skills-container">
+          <div class="skills-grid">
+            <button id="skill-emp" class="skill-btn" onclick="triggerSkill('emp')" title="[Q] EMP Blast - Vaporizes bullets & stuns enemies">
+              <div class="skill-icon">⚡</div>
+              <div class="skill-info">
+                <span class="skill-name">EMP BLAST</span>
+                <span class="skill-key">[Q]</span>
+              </div>
+              <div class="skill-cd-overlay" id="skill-emp-cd"></div>
+            </button>
+
+            <button id="skill-dash" class="skill-btn" onclick="triggerSkill('dash')" title="[E] Shield Dash - Invulnerability & Speed Burst">
+              <div class="skill-icon">🛡️</div>
+              <div class="skill-info">
+                <span class="skill-name">SHIELD DASH</span>
+                <span class="skill-key">[E]</span>
+              </div>
+              <div class="skill-cd-overlay" id="skill-dash-cd"></div>
+            </button>
+
+            <button id="skill-orbital" class="skill-btn" onclick="triggerSkill('orbital')" title="[SPACE] Orbital Ray - Destructive Sky Laser Beam">
+              <div class="skill-icon">🛰️</div>
+              <div class="skill-info">
+                <span class="skill-name">ORBITAL RAY</span>
+                <span class="skill-key">[SPACE]</span>
+              </div>
+              <div class="skill-cd-overlay" id="skill-orbital-cd"></div>
+            </button>
           </div>
         </div>
 
@@ -82,6 +122,13 @@
         <div id="touch-joystick-stick" class="touch-joystick-stick"></div>
       </div>
 
+      <!-- Mobile Touch Skill Buttons -->
+      <div class="touch-skill-group">
+        <button id="btn-touch-emp" class="touch-skill-btn" onclick="triggerSkill('emp')">⚡ EMP</button>
+        <button id="btn-touch-dash" class="touch-skill-btn" onclick="triggerSkill('dash')">🛡️ DASH</button>
+        <button id="btn-touch-orbital" class="touch-skill-btn" onclick="triggerSkill('orbital')">🛰️ RAY</button>
+      </div>
+
       <!-- Right Touch Fire Button -->
       <div class="touch-action-buttons">
         <button id="btn-touch-fire" class="touch-btn fire-btn">🔥 FIRE</button>
@@ -91,19 +138,25 @@
     <!-- Start Overlay Screen -->
     <div id="start-screen" class="overlay-screen">
       <div class="game-title">CYBERSTRIKE</div>
-      <div class="subtitle">TOP-DOWN ARCADE SHOOTER</div>
+      <div class="subtitle">TOP-DOWN ARCADE SHOOTER • LEVELS 1-100</div>
       
-      <button class="btn-start" onclick="startGame()">ENTER COMBAT</button>
+      <div style="display: flex; gap: 1rem; flex-wrap: wrap; justify-content: center; margin-bottom: 1rem;">
+        <button class="btn-start" onclick="startGame()">ENTER COMBAT</button>
+        <button class="btn-start btn-secondary" onclick="openLevelsModal()" style="background: rgba(0, 240, 255, 0.15); border: 1px solid #00f0ff; color: #00f0ff;">🎯 SELECT LEVEL (1-100)</button>
+      </div>
 
       <div class="controls-guide">
         <div class="control-item">
           <span class="key-cap">WASD</span> or <span class="key-cap">JOYSTICK</span> Move
         </div>
         <div class="control-item">
-          <span class="key-cap">MOUSE</span> or <span class="key-cap">TOUCH</span> Aim & Shoot
+          <span class="key-cap">Q</span> EMP Blast • <span class="key-cap">E</span> Shield Dash • <span class="key-cap">SPACE</span> Orbital Ray
         </div>
         <div class="control-item">
-          <span class="key-cap">B</span> or <span class="key-cap">⚠️ BOSS</span> Summon Boss
+          <span class="key-cap">B</span> Summon Boss • <span class="key-cap">R</span> Reset
+        </div>
+        <div class="control-item">
+          <span>Sign In / Log In: Use HUD Header Button</span>
         </div>
       </div>
     </div>
@@ -119,11 +172,204 @@
         <div style="font-size: 0.85rem; color: var(--neon-amber); margin-top: 0.4rem;" id="final-wave">Wave Reached: 1</div>
       </div>
 
-      <button class="btn-start" onclick="startGame()">REDEPLOY SHIP</button>
+      <div style="display: flex; gap: 1rem; justify-content: center; flex-wrap: wrap;">
+        <button class="btn-start" onclick="startGame()">REDEPLOY SHIP</button>
+        <button class="btn-start" onclick="openLevelsModal()" style="background: rgba(0, 240, 255, 0.15); border: 1px solid #00f0ff; color: #00f0ff;">🎯 SELECT LEVEL</button>
+      </div>
+    </div>
+
+    <!-- Level Selector Modal (1 to 100) -->
+    <div id="levels-modal" class="overlay-screen hidden">
+      <div class="levels-card">
+        <button class="account-close-btn" onclick="closeLevelsModal()" title="Close (ESC)">&times;</button>
+        <div class="account-header">
+          <div class="account-badge">CYBERSTRIKE SECTOR MAP</div>
+          <h2 class="account-title">COMBAT SECTORS (LEVELS 1 - 100)</h2>
+          <p class="account-subtitle">Deploy into enemy territories. Higher levels spawn Elite Mech Titans, Snipers & Stealth Hunters.</p>
+        </div>
+
+        <!-- Sector Filter Tabs -->
+        <div class="sector-tabs" id="sector-tabs">
+          <button class="sector-tab active" onclick="switchSectorTab(1, 20, this)">SECTOR 1 (1-20)</button>
+          <button class="sector-tab" onclick="switchSectorTab(21, 40, this)">SECTOR 2 (21-40)</button>
+          <button class="sector-tab" onclick="switchSectorTab(41, 60, this)">SECTOR 3 (41-60)</button>
+          <button class="sector-tab" onclick="switchSectorTab(61, 80, this)">SECTOR 4 (61-80)</button>
+          <button class="sector-tab" onclick="switchSectorTab(81, 100, this)">SECTOR 5 (81-100)</button>
+        </div>
+
+        <!-- Quick Controls Bar -->
+        <div class="levels-controls-bar">
+          <button class="btn-unlock-all" onclick="toggleUnlockAllLevels()" id="btn-unlock-toggle">🔓 UNLOCK ALL 100 LEVELS</button>
+          <div class="level-progress-summary" id="level-progress-summary">Unlocked: Level 1 / 100</div>
+        </div>
+
+        <!-- Level Grid Container -->
+        <div class="levels-grid" id="levels-grid">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Pilot Account System Interface Modal -->
+    <div id="account-modal" class="overlay-screen hidden">
+      <div class="account-card">
+        <!-- Close Button -->
+        <button class="account-close-btn" onclick="closeAccountModal()" title="Close (ESC)">&times;</button>
+
+        <!-- Header Titles -->
+        <div class="account-header">
+          <div class="account-badge">CYBERNETIC AUTH PROTOCOL</div>
+          <h2 class="account-title" id="account-modal-title">PILOT IDENTIFICATION</h2>
+          <p class="account-subtitle" id="account-modal-subtitle">Access your combat registry & track career high scores</p>
+        </div>
+
+        <!-- System Alert / Toast Message -->
+        <div id="account-toast" class="account-toast hidden"></div>
+
+        <!-- Navigation Tabs -->
+        <div class="account-tabs">
+          <button id="tab-btn-login" class="account-tab active-tab" onclick="switchAuthTab('login')">🔑 LOG IN</button>
+          <button id="tab-btn-signup" class="account-tab" onclick="switchAuthTab('signup')">⚡ SIGN UP</button>
+          <button id="tab-btn-profile" class="account-tab hidden" onclick="switchAuthTab('profile')">👤 PROFILE</button>
+        </div>
+
+        <!-- Form 1: Log In -->
+        <form id="auth-form-login" class="auth-form" onsubmit="handleLoginSubmit(event)">
+          <div class="cyber-input-group">
+            <label for="login-email" class="cyber-label">PILOT CALLSIGN OR EMAIL</label>
+            <div class="cyber-input-wrapper">
+              <span class="cyber-icon">👤</span>
+              <input type="text" id="login-email" class="cyber-input" placeholder="e.g. Maverick or pilot@cyberstrike.io" required autocomplete="username">
+            </div>
+          </div>
+
+          <div class="cyber-input-group">
+            <label for="login-password" class="cyber-label">SECURITY PASSCODE</label>
+            <div class="cyber-input-wrapper">
+              <span class="cyber-icon">🔒</span>
+              <input type="password" id="login-password" class="cyber-input" placeholder="••••••••" required autocomplete="current-password">
+              <button type="button" class="password-toggle" onclick="togglePasswordVisibility('login-password', this)">👁️</button>
+            </div>
+          </div>
+
+          <div class="account-actions">
+            <button type="submit" class="btn-cyber-primary">AUTHENTICATE PILOT</button>
+            <button type="button" class="btn-cyber-secondary" onclick="switchAuthTab('signup')">NEED AN ACCOUNT? SIGN UP</button>
+          </div>
+        </form>
+
+        <!-- Form 2: Sign Up / Registration -->
+        <form id="auth-form-signup" class="auth-form hidden" onsubmit="handleSignUpSubmit(event)">
+          <div class="cyber-input-group">
+            <label for="signup-callsign" class="cyber-label">PILOT CALLSIGN (USERNAME)</label>
+            <div class="cyber-input-wrapper">
+              <span class="cyber-icon">🎖️</span>
+              <input type="text" id="signup-callsign" class="cyber-input" placeholder="e.g. CyberViper99" required minlength="3" maxlength="16">
+            </div>
+          </div>
+
+          <div class="cyber-input-group">
+            <label for="signup-email" class="cyber-label">COMMUNICATION EMAIL</label>
+            <div class="cyber-input-wrapper">
+              <span class="cyber-icon">✉️</span>
+              <input type="email" id="signup-email" class="cyber-input" placeholder="pilot@sector7.net" required>
+            </div>
+          </div>
+
+          <div class="form-row">
+            <div class="cyber-input-group">
+              <label for="signup-password" class="cyber-label">PASSCODE</label>
+              <div class="cyber-input-wrapper">
+                <span class="cyber-icon">🔐</span>
+                <input type="password" id="signup-password" class="cyber-input" placeholder="Min 6 chars" required minlength="6">
+              </div>
+            </div>
+
+            <div class="cyber-input-group">
+              <label for="signup-confirm-password" class="cyber-label">CONFIRM PASSCODE</label>
+              <div class="cyber-input-wrapper">
+                <span class="cyber-icon">🛡️</span>
+                <input type="password" id="signup-confirm-password" class="cyber-input" placeholder="Re-enter passcode" required minlength="6">
+              </div>
+            </div>
+          </div>
+
+          <!-- Combat Class / Avatar Selection -->
+          <div class="cyber-input-group">
+            <label class="cyber-label">SELECT COMBAT SHIP MODEL</label>
+            <div class="avatar-selector">
+              <label class="avatar-option active-avatar">
+                <input type="radio" name="signup-avatar" value="⚡ PLASMA-STRIKER" checked hidden>
+                <div class="avatar-box">⚡ <span>PLASMA</span></div>
+              </label>
+              <label class="avatar-option">
+                <input type="radio" name="signup-avatar" value="💥 SPREAD-DESTROYER" hidden>
+                <div class="avatar-box">💥 <span>SPREAD</span></div>
+              </label>
+              <label class="avatar-option">
+                <input type="radio" name="signup-avatar" value="🎯 RAIL-HUNTER" hidden>
+                <div class="avatar-box">🎯 <span>RAILGUN</span></div>
+              </label>
+            </div>
+          </div>
+
+          <div class="account-actions">
+            <button type="submit" class="btn-cyber-primary" style="background: linear-gradient(135deg, var(--neon-pink), #a855f7);">CREATE PILOT ACCOUNT</button>
+            <button type="button" class="btn-cyber-secondary" onclick="switchAuthTab('login')">ALREADY REGISTERED? LOG IN</button>
+          </div>
+        </form>
+
+        <!-- View 3: Logged In Pilot Profile Dashboard -->
+        <div id="auth-view-profile" class="auth-form hidden">
+          <div class="profile-card-header">
+            <div class="profile-avatar-icon" id="profile-avatar-icon">⚡</div>
+            <div class="profile-details">
+              <div class="profile-callsign" id="profile-callsign">ACE PILOT</div>
+              <div class="profile-email" id="profile-email">pilot@cyberstrike.io</div>
+              <div class="profile-badge" id="profile-rank">RANK: CYBER CADET</div>
+            </div>
+          </div>
+
+          <div class="profile-stats-grid">
+            <div class="profile-stat-item">
+              <div class="profile-stat-label">CAREER HIGH SCORE</div>
+              <div class="profile-stat-val" id="profile-highscore" style="color: var(--neon-amber);">0</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="profile-stat-label">COMBAT MISSIONS</div>
+              <div class="profile-stat-val" id="profile-missions" style="color: var(--neon-cyan);">0</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="profile-stat-label">HIGHEST WAVE</div>
+              <div class="profile-stat-val" id="profile-maxwave" style="color: var(--neon-pink);">WAVE 1</div>
+            </div>
+            <div class="profile-stat-item">
+              <div class="profile-stat-label">BOSSES DEFEATED</div>
+              <div class="profile-stat-val" id="profile-bosskills" style="color: var(--neon-green);">0</div>
+            </div>
+          </div>
+
+          <!-- Combat Log History -->
+          <div style="margin-top: 1.2rem; text-align: left;">
+            <div class="cyber-label" style="margin-bottom: 0.5rem;">RECENT COMBAT LOGS</div>
+            <div class="match-history-list" id="match-history-list">
+              <div class="empty-history">No combat missions recorded yet. Enter combat to build your career record!</div>
+            </div>
+          </div>
+
+          <div class="account-actions" style="margin-top: 1.5rem;">
+            <button type="button" class="btn-cyber-primary" onclick="closeAccountModal(); startGame();">LAUNCH COMBAT</button>
+            <button type="button" class="btn-cyber-danger" onclick="handleLogout()">DISCONNECT / LOG OUT</button>
+          </div>
+        </div>
+
+      </div>
     </div>
 
   </div>
 
+  <!-- Pilot Sign Up & Auth System Interface -->
+  <script src="signup_interface.js"></script>
   <!-- Game Logic Engine -->
   <script src="game.js"></script>
 </body>
