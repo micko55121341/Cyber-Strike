@@ -31,9 +31,24 @@
           <div class="stat-value" id="hud-wave" style="color: var(--neon-pink);">WAVE 1</div>
         </div>
 
-        <div class="stat-box" style="text-align: right;">
-          <div class="stat-label">High Score</div>
-          <div class="stat-value" id="hud-highscore" style="color: var(--neon-amber);">000,000</div>
+        <!-- Boss Health Bar Container (Hidden by default) -->
+        <div id="boss-hud" class="stat-box boss-hud hidden">
+          <div style="display: flex; justify-content: space-between; gap: 1rem; font-size: 0.78rem; font-weight: 800; color: #ff0055;">
+            <span id="boss-name">⚠️ CYBER DREADNOUGHT</span>
+            <span id="boss-health-pct">100%</span>
+          </div>
+          <div class="boss-bar-outer">
+            <div class="boss-bar-inner" id="boss-health-bar"></div>
+          </div>
+        </div>
+
+        <div class="stat-box" style="text-align: right; display: flex; align-items: center; gap: 0.5rem;">
+          <div>
+            <div class="stat-label">High Score</div>
+            <div class="stat-value" id="hud-highscore" style="color: var(--neon-amber);">000,000</div>
+          </div>
+          <button id="btn-boss" class="btn-boss" onclick="spawnBossNow()" title="Summon Boss Immediately (Hotkey: B)">⚠️ BOSS</button>
+          <button id="btn-reset" class="btn-reset" onclick="startGame()" title="Reset Game (Hotkey: R)">↺ RESET</button>
         </div>
       </div>
 
@@ -86,6 +101,9 @@
         </div>
         <div class="control-item">
           <span class="key-cap">MOUSE</span> or <span class="key-cap">TOUCH</span> Aim & Shoot
+        </div>
+        <div class="control-item">
+          <span class="key-cap">B</span> or <span class="key-cap">⚠️ BOSS</span> Summon Boss
         </div>
       </div>
     </div>

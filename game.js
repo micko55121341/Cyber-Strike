@@ -20,6 +20,12 @@ const elGameOverScreen = document.getElementById('gameover-screen');
 const elFinalScore = document.getElementById('final-score');
 const elFinalWave = document.getElementById('final-wave');
 
+// Boss HUD Elements
+const elBossHud = document.getElementById('boss-hud');
+const elBossName = document.getElementById('boss-name');
+const elBossHealthBar = document.getElementById('boss-health-bar');
+const elBossHealthPct = document.getElementById('boss-health-pct');
+
 // Mobile Touch Elements
 const joystickBase = document.getElementById('touch-joystick-base');
 const joystickStick = document.getElementById('touch-joystick-stick');
@@ -33,6 +39,11 @@ let wave = 1;
 let waveEnemiesToSpawn = 10;
 let waveSpawnTimer = 0;
 let screenShake = 0;
+
+// Boss State
+let boss = null;
+let bossAnnouncementTimer = 0;
+let arenaGridPulse = 0;
 
 // Inputs
 const keys = {};
@@ -91,6 +102,23 @@ function playSound(type) {
       gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
       osc.start(now);
       osc.stop(now + 0.08);
+    } else if (type === 'warning') {
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.setValueAtTime(440, now + 0.15);
+      osc.frequency.setValueAtTime(220, now + 0.3);
+      gain.gain.setValueAtTime(0.35, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.45);
+      osc.start(now);
+      osc.stop(now + 0.45);
+    } else if (type === 'boss_explode') {
+      osc.type = 'square';
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(20, now + 0.8);
+      gain.gain.setValueAtTime(0.5, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.8);
+      osc.start(now);
+      osc.stop(now + 0.8);
     }
   } catch (e) {}
 }
@@ -103,8 +131,29 @@ function resize() {
 window.addEventListener('resize', resize);
 resize();
 
+// Direct Boss Spawn Handler
+window.spawnBossNow = function() {
+  if (!isGameRunning) {
+    startGame();
+  }
+  enemies = [];
+  waveEnemiesToSpawn = 0;
+  boss = new Boss(canvas.width / 2, -70, wave);
+  bossAnnouncementTimer = 200;
+  updateBossUI();
+  playSound('warning');
+};
+
 // Event Listeners (Keyboard & Mouse)
-window.addEventListener('keydown', e => keys[e.code] = true);
+window.addEventListener('keydown', e => {
+  keys[e.code] = true;
+  if (e.code === 'KeyR' && isGameRunning) {
+    startGame();
+  }
+  if (e.code === 'KeyB') {
+    window.spawnBossNow();
+  }
+});
 window.addEventListener('keyup', e => keys[e.code] = false);
 window.addEventListener('mousemove', e => {
   mouse.x = e.clientX;
@@ -425,6 +474,208 @@ class Enemy {
   }
 }
 
+// Boss Class
+class Boss {
+  constructor(x, y, waveNumber) {
+    this.x = x;
+    this.y = y;
+    this.radius = 56;
+    this.maxHealth = 1000 + (waveNumber * 500);
+    this.health = this.maxHealth;
+    this.name = waveNumber >= 9 ? 'CYBER OMEGA-PRIME' : (waveNumber >= 6 ? 'VOID MEGASHIELD' : 'CYBER DREADNOUGHT');
+    this.lastShot = 0;
+    this.lastSpecial = 0;
+    this.lastMinion = 0;
+    this.phase = 1;
+    this.angle = 0;
+    this.rotationSpeed = 0.025;
+    this.scoreValue = 3500 + (waveNumber * 1000);
+    this.hitTimer = 0;
+    this.moveTimer = 0;
+  }
+
+  update() {
+    this.angle += this.rotationSpeed;
+    this.moveTimer += 0.025;
+
+    // Smooth floating movement across top half of screen
+    this.x = canvas.width / 2 + Math.sin(this.moveTimer) * (canvas.width * 0.32);
+    this.y = Math.min(150, this.y + 1.5); // Move into arena from top
+
+    // Phase 2 check
+    if (this.health <= this.maxHealth * 0.5 && this.phase === 1) {
+      this.phase = 2;
+      this.rotationSpeed = 0.05;
+      screenShake = 22;
+      playSound('warning');
+      createExplosion(this.x, this.y, '#ff0055', 35);
+    }
+
+    if (this.hitTimer > 0) this.hitTimer--;
+
+    const now = Date.now();
+
+    // 1. Primary Targeted Fire
+    const shootInterval = this.phase === 2 ? 900 : 1500;
+    if (now - this.lastShot >= shootInterval) {
+      const angleToPlayer = Math.atan2(player.y - this.y, player.x - this.x);
+      const spreads = this.phase === 2 ? [-0.3, -0.15, 0, 0.15, 0.3] : [-0.2, 0, 0.2];
+      spreads.forEach(off => {
+        enemyBullets.push(new Bullet(this.x + Math.cos(angleToPlayer) * 35, this.y + Math.sin(angleToPlayer) * 35, angleToPlayer + off, 6.5, '#ff0055', 14));
+      });
+      this.lastShot = now;
+    }
+
+    // 2. Radial Bullet Ring
+    const ringInterval = this.phase === 2 ? 2200 : 3600;
+    if (now - this.lastSpecial >= ringInterval) {
+      const count = this.phase === 2 ? 18 : 12;
+      for (let i = 0; i < count; i++) {
+        const ringAngle = (Math.PI * 2 / count) * i + this.angle;
+        enemyBullets.push(new Bullet(this.x, this.y, ringAngle, 5.2, '#a855f7', 10));
+      }
+      this.lastSpecial = now;
+    }
+
+    // 3. Minion Spawning
+    if (this.phase === 2 && now - this.lastMinion >= 6000) {
+      enemies.push(new Enemy(this.x - 70, this.y, 'scout'));
+      enemies.push(new Enemy(this.x + 70, this.y, 'scout'));
+      playSound('warning');
+      this.lastMinion = now;
+    }
+  }
+
+  draw() {
+    ctx.save();
+    ctx.translate(this.x, this.y);
+
+    const borderColor = this.phase === 2 ? '#ff0055' : '#ffaa00';
+    const hullColor = this.hitTimer > 0 ? '#ffffff' : (this.phase === 2 ? '#2b0615' : '#120b1c');
+
+    ctx.shadowColor = borderColor;
+    ctx.shadowBlur = this.phase === 2 ? 30 : 18;
+
+    // Outer Rotating Shield Wings
+    ctx.save();
+    ctx.rotate(-this.angle * 1.6);
+    ctx.strokeStyle = borderColor;
+    ctx.lineWidth = 3;
+    ctx.fillStyle = hullColor;
+
+    ctx.beginPath();
+    for (let i = 0; i < 6; i++) {
+      const a = (Math.PI / 3) * i;
+      const rx = Math.cos(a) * (this.radius + 14);
+      const ry = Math.sin(a) * (this.radius + 14);
+      if (i === 0) ctx.moveTo(rx, ry);
+      else ctx.lineTo(rx, ry);
+    }
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+
+    // Central Core Hull
+    ctx.save();
+    ctx.rotate(this.angle);
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 3;
+
+    ctx.beginPath();
+    ctx.arc(0, 0, this.radius - 8, 0, Math.PI * 2);
+    ctx.fillStyle = '#061022';
+    ctx.fill();
+    ctx.stroke();
+
+    // Inner Glowing Core
+    ctx.fillStyle = this.phase === 2 ? '#ff0055' : '#ffaa00';
+    ctx.beginPath();
+    ctx.arc(0, 0, 20, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Turrets
+    for (let i = 0; i < 4; i++) {
+      const ca = (Math.PI / 2) * i;
+      ctx.fillStyle = borderColor;
+      ctx.fillRect(Math.cos(ca) * 36 - 5, Math.sin(ca) * 36 - 5, 10, 10);
+    }
+
+    ctx.restore();
+    ctx.restore();
+  }
+}
+
+function updateBossUI() {
+  if (!boss) {
+    if (elBossHud) elBossHud.classList.add('hidden');
+    return;
+  }
+
+  if (elBossHud) elBossHud.classList.remove('hidden');
+  if (elBossName) elBossName.textContent = `⚠️ ${boss.name}`;
+
+  const pct = Math.max(0, (boss.health / boss.maxHealth) * 100);
+  if (elBossHealthBar) elBossHealthBar.style.width = `${pct}%`;
+  if (elBossHealthPct) elBossHealthPct.textContent = `${Math.round(pct)}%`;
+}
+
+function drawBossArena() {
+  if (!boss) return;
+
+  arenaGridPulse += 0.04;
+  const pulseAlpha = Math.sin(arenaGridPulse) * 0.25 + 0.35;
+
+  ctx.save();
+  ctx.strokeStyle = `rgba(255, 0, 85, ${pulseAlpha})`;
+  ctx.lineWidth = 4;
+
+  // Red Arena Lock Borders
+  ctx.strokeRect(10, 10, canvas.width - 20, canvas.height - 20);
+
+  // Corner Brackets
+  const len = 40;
+  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#ff0055';
+
+  // Top Left
+  ctx.beginPath();
+  ctx.moveTo(10, 10 + len); ctx.lineTo(10, 10); ctx.lineTo(10 + len, 10);
+  ctx.stroke();
+
+  // Top Right
+  ctx.beginPath();
+  ctx.moveTo(canvas.width - 10 - len, 10); ctx.lineTo(canvas.width - 10, 10); ctx.lineTo(canvas.width - 10, 10 + len);
+  ctx.stroke();
+
+  // Bottom Left
+  ctx.beginPath();
+  ctx.moveTo(10, canvas.height - 10 - len); ctx.lineTo(10, canvas.height - 10); ctx.lineTo(10 + len, canvas.height - 10);
+  ctx.stroke();
+
+  // Bottom Right
+  ctx.beginPath();
+  ctx.moveTo(canvas.width - 10 - len, canvas.height - 10); ctx.lineTo(canvas.width - 10, canvas.height - 10); ctx.lineTo(canvas.width - 10, canvas.height - 10 - len);
+  ctx.stroke();
+
+  // Boss Area Warning Text Overlay
+  if (bossAnnouncementTimer > 0) {
+    bossAnnouncementTimer--;
+    ctx.fillStyle = `rgba(255, 0, 85, ${Math.min(1, bossAnnouncementTimer / 30)})`;
+    ctx.font = '900 2.2rem "Orbitron", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.shadowColor = '#ff0055';
+    ctx.shadowBlur = 20;
+    ctx.fillText('⚠️ BOSS ENCOUNTER DETECTED ⚠️', canvas.width / 2, canvas.height / 2 - 30);
+
+    ctx.font = '700 1.2rem "JetBrains Mono", monospace';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(`ARENA LOCK PROTOCOL: ${boss.name}`, canvas.width / 2, canvas.height / 2 + 15);
+  }
+
+  ctx.restore();
+}
+
 // Particle FX
 function createExplosion(x, y, color, count = 16) {
   for (let i = 0; i < count; i++) {
@@ -525,16 +776,82 @@ function gameLoop() {
       spawnWaveEnemy();
       waveEnemiesToSpawn--;
     }
-  } else if (enemies.length === 0) {
-    wave++;
-    waveEnemiesToSpawn = 8 + (wave * 4);
-    elWave.textContent = `WAVE ${wave}`;
-    playSound('powerup');
+  } else if (enemies.length === 0 && !boss) {
+    if (wave % 2 === 1) {
+      // Trigger Boss Encounter!
+      boss = new Boss(canvas.width / 2, -70, wave);
+      bossAnnouncementTimer = 200;
+      updateBossUI();
+      playSound('warning');
+    } else {
+      wave++;
+      waveEnemiesToSpawn = 8 + (wave * 4);
+      elWave.textContent = `WAVE ${wave}`;
+      playSound('powerup');
+    }
+  }
+
+  // Boss Arena Visual Effects & Boss Logic
+  if (boss) {
+    drawBossArena();
+    boss.update();
+    boss.draw();
+
+    // Check Player Collision with Boss Hull
+    const distToPlayer = Math.hypot(boss.x - player.x, boss.y - player.y);
+    if (distToPlayer < boss.radius + player.radius) {
+      player.health -= 1.2;
+      screenShake = 14;
+      playSound('hit');
+      createExplosion(player.x, player.y, '#ff0055', 3);
+      updateHealthUI();
+
+      if (player.health <= 0) gameOver();
+    }
   }
 
   bullets.forEach((b, bi) => {
     b.update();
     b.draw();
+
+    // Player Bullets vs Boss Collision
+    if (boss) {
+      const distToBoss = Math.hypot(b.x - boss.x, b.y - boss.y);
+      if (distToBoss < b.radius + boss.radius) {
+        boss.health -= b.damage;
+        boss.hitTimer = 4;
+        createExplosion(b.x, b.y, b.color, 6);
+        if (!b.isPiercing) bullets.splice(bi, 1);
+
+        updateBossUI();
+
+        if (boss.health <= 0) {
+          playSound('boss_explode');
+          createExplosion(boss.x, boss.y, '#ff0055', 65);
+          createExplosion(boss.x, boss.y, '#ffaa00', 45);
+          createExplosion(boss.x, boss.y, '#00f0ff', 35);
+          screenShake = 35;
+          score += boss.scoreValue;
+          elScore.textContent = score.toLocaleString();
+
+          // Spawn Reward Powerups
+          powerups.push(new Powerup(boss.x - 35, boss.y, 'spread'));
+          powerups.push(new Powerup(boss.x + 35, boss.y, 'railgun'));
+          powerups.push(new Powerup(boss.x, boss.y + 25, 'shield'));
+
+          player.health = Math.min(player.maxHealth, player.health + 50);
+          updateHealthUI();
+
+          boss = null;
+          updateBossUI();
+
+          wave++;
+          waveEnemiesToSpawn = 8 + (wave * 4);
+          elWave.textContent = `WAVE ${wave}`;
+          playSound('powerup');
+        }
+      }
+    }
 
     enemies.forEach((e, ei) => {
       const dist = Math.hypot(b.x - e.x, b.y - e.y);
@@ -650,6 +967,8 @@ function startGame() {
   score = 0;
   wave = 1;
   waveEnemiesToSpawn = 10;
+  boss = null;
+  bossAnnouncementTimer = 0;
   
   if (elScore) elScore.textContent = '0';
   if (elWave) elWave.textContent = 'WAVE 1';
@@ -663,6 +982,7 @@ function startGame() {
   powerups = [];
 
   updateHealthUI();
+  updateBossUI();
 
   elStartScreen.classList.add('hidden');
   elGameOverScreen.classList.add('hidden');
@@ -682,5 +1002,6 @@ function gameOver() {
   if (elFinalScore) elFinalScore.textContent = score.toLocaleString();
   if (elFinalWave) elFinalWave.textContent = `Wave Reached: ${wave}`;
 
+  if (elBossHud) elBossHud.classList.add('hidden');
   elGameOverScreen.classList.remove('hidden');
 }
